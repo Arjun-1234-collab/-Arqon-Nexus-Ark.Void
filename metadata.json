@@ -1,0 +1,6 @@
+{
+  "name": "ARK.VOID",
+  "description": "Unified AI super-platform by Arqon Nexus for intelligent chat, creative generation, software development, research, autonomous agents, and personal workspace customisation.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

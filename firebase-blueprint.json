@@ -1,0 +1,176 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private authenticated user account profile isolated per user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "UserPreferences": {
+      "title": "Workspace Preferences",
+      "description": "Personalised theme, morphism, layout, and typography settings.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "colorSystem": { "type": "string", "maxLength": 48 },
+        "themeMode": { "type": "string", "enum": ["dark", "light", "auto"] },
+        "customAccent": { "type": "string", "maxLength": 16 },
+        "morphism": { "type": "string", "maxLength": 48 },
+        "sidebarPosition": { "type": "string", "enum": ["left", "right"] },
+        "sidebarStyle": { "type": "string", "enum": ["full", "compact"] },
+        "dashboardLayout": { "type": "string", "enum": ["balanced", "studio", "focused"] },
+        "panelTransparency": { "type": "number" },
+        "cornerRadius": { "type": "number" },
+        "animationIntensity": { "type": "string", "enum": ["full", "subtle", "reduced"] },
+        "density": { "type": "string", "enum": ["compact", "comfortable", "spacious"] },
+        "typography": { "type": "string", "enum": ["outfit", "jakarta", "mono"] },
+        "chatAppearance": { "type": "string", "enum": ["editorial", "structured", "minimal"] },
+        "customInstructions": { "type": "string", "maxLength": 2000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "colorSystem", "themeMode", "morphism", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "AI Conversation",
+      "description": "Conversation thread metadata belonging to a single user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "model": { "type": "string", "maxLength": 80 },
+        "autoRoute": { "type": "boolean" },
+        "capability": { "type": "string", "maxLength": 40 },
+        "preview": { "type": "string", "maxLength": 320 },
+        "messageCount": { "type": "integer" },
+        "useMemory": { "type": "boolean" },
+        "toolsEnabled": { "type": "boolean" },
+        "persona": { "type": "string", "enum": ["precision", "architect", "creative", "concise"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "model", "capability", "messageCount", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "Chat Message",
+      "description": "Individual message inside a user conversation subcollection.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string", "maxLength": 32000 },
+        "model": { "type": "string", "maxLength": 80 },
+        "provider": { "type": "string", "maxLength": 60 },
+        "autoRouted": { "type": "boolean" },
+        "routingReason": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "role", "content", "createdAt"]
+    },
+    "WorkspaceProject": {
+      "title": "Workspace Project",
+      "description": "Unified project record for apps, video plans, music concepts, research, or agents.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "type": { "type": "string", "enum": ["app", "video", "audio", "creative", "research", "agent", "note"] },
+        "description": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["draft", "active", "review", "archived"] },
+        "payloadJson": { "type": "string", "maxLength": 120000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "type", "status", "createdAt", "updatedAt"]
+    },
+    "MemoryItem": {
+      "title": "Memory Item",
+      "description": "User-controlled memory entry for personalisation and project context.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "enum": ["preference", "project", "style", "fact", "instruction"] },
+        "scope": { "type": "string", "maxLength": 80 },
+        "content": { "type": "string", "maxLength": 1200 },
+        "enabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "category", "scope", "content", "enabled", "createdAt", "updatedAt"]
+    },
+    "InfinityVisualState": {
+      "title": "Infinity Visual Engine State",
+      "description": "Active Environment Engine and Interface Engine settings stored as native Maps.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "activePresetId": { "type": "string", "maxLength": 64 },
+        "environment": { "type": "object" },
+        "interface": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "activePresetId", "environment", "interface", "updatedAt"]
+    },
+    "CustomPreset": {
+      "title": "Custom Visual Preset",
+      "description": "User-saved personal theme preset with Environment and Interface engine Maps.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 48 },
+        "tagline": { "type": "string", "maxLength": 48 },
+        "description": { "type": "string", "maxLength": 140 },
+        "basePresetId": { "type": "string", "maxLength": 64 },
+        "swatchA": { "type": "string", "maxLength": 16 },
+        "swatchB": { "type": "string", "maxLength": 16 },
+        "swatchAccent": { "type": "string", "maxLength": 16 },
+        "environment": { "type": "object" },
+        "interface": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "environment", "interface", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private authenticated profile document."
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "Personalised workspace preferences."
+    },
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "User conversation threads."
+    },
+    "/users/{userId}/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages inside a user conversation."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/WorkspaceProject" },
+      "description": "Unified project items across all capabilities."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryItem" },
+      "description": "User-controlled memory items."
+    },
+    "/users/{userId}/infinity/{docId}": {
+      "schema": { "$ref": "#/entities/InfinityVisualState" },
+      "description": "Active Infinity Visual Engine state."
+    },
+    "/users/{userId}/presets/{presetId}": {
+      "schema": { "$ref": "#/entities/CustomPreset" },
+      "description": "Personal saved visual presets."
+    }
+  }
+}

@@ -1,0 +1,307 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared hardened primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && isOptionalString(data, 'email', 160)
+        && isOptionalString(data, 'photoURL', 500)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPreferences(data, userId) {
+      return data.keys().hasAll(['ownerId', 'colorSystem', 'themeMode', 'morphism', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'colorSystem', 'themeMode', 'customAccent', 'morphism', 'materialPreset',
+          'secondaryEffect', 'environment', 'depthLevel',
+          'sidebarPosition', 'sidebarStyle', 'dashboardLayout', 'panelTransparency',
+          'cornerRadius', 'animationIntensity', 'density', 'typography',
+          'chatAppearance', 'customInstructions', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId
+        && data.colorSystem is string && data.colorSystem.size() >= 1 && data.colorSystem.size() <= 48
+        && data.themeMode in ['dark', 'light', 'auto']
+        && isOptionalString(data, 'customAccent', 16)
+        && data.morphism is string && data.morphism.size() >= 1 && data.morphism.size() <= 48
+        && isOptionalString(data, 'materialPreset', 64)
+        && (!( 'secondaryEffect' in data) || data.secondaryEffect in ['none', 'specular-rim', 'ambient-glow', 'depth-parallax', 'fine-grain'])
+        && (!( 'environment' in data) || data.environment in ['void-monolith', 'orbital-depth', 'architectural-grid', 'pure-canvas'])
+        && (!( 'depthLevel' in data) || data.depthLevel in ['flat', 'balanced', 'spatial'])
+        && (!( 'sidebarPosition' in data) || data.sidebarPosition in ['left', 'right'])
+        && (!( 'sidebarStyle' in data) || data.sidebarStyle in ['full', 'compact'])
+        && (!( 'dashboardLayout' in data) || data.dashboardLayout in ['balanced', 'studio', 'focused'])
+        && (!( 'panelTransparency' in data) || (data.panelTransparency is number && data.panelTransparency >= 0.4 && data.panelTransparency <= 1))
+        && (!( 'cornerRadius' in data) || (data.cornerRadius is number && data.cornerRadius >= 0 && data.cornerRadius <= 28))
+        && (!( 'animationIntensity' in data) || data.animationIntensity in ['full', 'subtle', 'reduced'])
+        && (!( 'density' in data) || data.density in ['compact', 'comfortable', 'spacious'])
+        && (!( 'typography' in data) || data.typography in ['outfit', 'jakarta', 'mono'])
+        && (!( 'chatAppearance' in data) || data.chatAppearance in ['editorial', 'structured', 'minimal'])
+        && isOptionalString(data, 'customInstructions', 2000)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConversation(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'model', 'capability', 'messageCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'model', 'autoRoute', 'capability', 'preview',
+          'messageCount', 'useMemory', 'toolsEnabled', 'persona', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.model is string && data.model.size() >= 1 && data.model.size() <= 80
+        && (!('autoRoute' in data) || data.autoRoute is bool)
+        && data.capability is string && data.capability.size() >= 1 && data.capability.size() <= 40
+        && isOptionalString(data, 'preview', 320)
+        && data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 5000
+        && (!('useMemory' in data) || data.useMemory is bool)
+        && (!('toolsEnabled' in data) || data.toolsEnabled is bool)
+        && (!('persona' in data) || data.persona in ['precision', 'architect', 'creative', 'concise'])
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMessage(data, userId) {
+      return data.keys().hasAll(['ownerId', 'role', 'content', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'role', 'content', 'model', 'provider', 'autoRouted', 'routingReason', 'createdAt'])
+        && data.ownerId is string && data.ownerId == userId
+        && data.role in ['user', 'assistant']
+        && data.content is string && data.content.size() <= 32000
+        && isOptionalString(data, 'model', 80)
+        && isOptionalString(data, 'provider', 60)
+        && (!('autoRouted' in data) || data.autoRouted is bool)
+        && isOptionalString(data, 'routingReason', 240)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidProject(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'type', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'type', 'description', 'status', 'payloadJson', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.type in ['app', 'video', 'audio', 'creative', 'research', 'agent', 'note']
+        && isOptionalString(data, 'description', 1000)
+        && data.status in ['draft', 'active', 'review', 'archived']
+        && isOptionalString(data, 'payloadJson', 120000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMemory(data, userId) {
+      return data.keys().hasAll(['ownerId', 'category', 'scope', 'content', 'enabled', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'category', 'scope', 'content', 'enabled', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId
+        && data.category in ['preference', 'project', 'style', 'fact', 'instruction']
+        && data.scope is string && data.scope.size() >= 1 && data.scope.size() <= 80
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 1200
+        && data.enabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // PII-isolated user profile
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerified() && isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(userId) && isOwner(userId);
+
+      // Personalisation preferences
+      match /preferences/{prefId} {
+        allow get: if isValidId(userId) && isValidId(prefId) && isOwner(userId);
+        allow list: if false;
+        allow create: if isVerified() && isValidId(userId) && isValidId(prefId) && isOwner(userId)
+          && isValidPreferences(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isVerified() && isValidId(userId) && isValidId(prefId) && isOwner(userId)
+          && isValidPreferences(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'colorSystem', 'themeMode', 'customAccent', 'morphism', 'materialPreset',
+            'secondaryEffect', 'environment', 'depthLevel',
+            'sidebarPosition', 'sidebarStyle', 'dashboardLayout', 'panelTransparency',
+            'cornerRadius', 'animationIntensity', 'density', 'typography',
+            'chatAppearance', 'customInstructions', 'updatedAt'
+          ]);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(prefId) && isOwner(userId);
+      }
+
+      // Conversations
+      match /conversations/{conversationId} {
+        allow get: if isValidId(userId) && isValidId(conversationId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerified() && isValidId(userId) && isValidId(conversationId) && isOwner(userId)
+          && isValidConversation(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerified() && isValidId(userId) && isValidId(conversationId) && isOwner(userId)
+          && isValidConversation(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'model', 'autoRoute', 'capability', 'preview',
+            'messageCount', 'useMemory', 'toolsEnabled', 'persona', 'updatedAt'
+          ]);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(conversationId) && isOwner(userId);
+
+        match /messages/{messageId} {
+          allow get: if isValidId(userId) && isValidId(conversationId) && isValidId(messageId) && isOwner(userId);
+          allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+          allow create: if isVerified() && isValidId(userId) && isValidId(conversationId) && isValidId(messageId) && isOwner(userId)
+            && isValidMessage(incoming(), userId)
+            && incoming().createdAt == request.time
+            && exists(/databases/$(database)/documents/users/$(userId)/conversations/$(conversationId));
+          allow update: if false;
+          allow delete: if isVerified() && isValidId(userId) && isValidId(conversationId) && isValidId(messageId) && isOwner(userId);
+        }
+      }
+
+      // Projects & unified creative/dev records
+      match /projects/{projectId} {
+        allow get: if isValidId(userId) && isValidId(projectId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerified() && isValidId(userId) && isValidId(projectId) && isOwner(userId)
+          && isValidProject(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerified() && isValidId(userId) && isValidId(projectId) && isOwner(userId)
+          && isValidProject(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'status', 'payloadJson', 'updatedAt']);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(projectId) && isOwner(userId);
+      }
+
+      // Memory items
+      match /memories/{memoryId} {
+        allow get: if isValidId(userId) && isValidId(memoryId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerified() && isValidId(userId) && isValidId(memoryId) && isOwner(userId)
+          && isValidMemory(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerified() && isValidId(userId) && isValidId(memoryId) && isOwner(userId)
+          && isValidMemory(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['category', 'scope', 'content', 'enabled', 'updatedAt']);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(memoryId) && isOwner(userId);
+      }
+
+      // Infinity Visual Engine active state (native Maps)
+      match /infinity/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && isOwner(userId);
+        allow list: if false;
+        allow create: if isVerified() && isValidId(userId) && isValidId(docId) && isOwner(userId)
+          && incoming().keys().hasAll(['ownerId', 'activePresetId', 'environment', 'interface', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'activePresetId', 'environment', 'interface', 'updatedAt'])
+          && incoming().ownerId == userId
+          && incoming().activePresetId is string && incoming().activePresetId.size() <= 64
+          && incoming().environment is map && incoming().environment.size() <= 96
+          && incoming().interface is map && incoming().interface.size() <= 64
+          && incoming().updatedAt == request.time;
+        allow update: if isVerified() && isValidId(userId) && isValidId(docId) && isOwner(userId)
+          && incoming().keys().hasAll(['ownerId', 'activePresetId', 'environment', 'interface', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'activePresetId', 'environment', 'interface', 'updatedAt'])
+          && incoming().ownerId == existing().ownerId
+          && incoming().activePresetId is string && incoming().activePresetId.size() <= 64
+          && incoming().environment is map && incoming().environment.size() <= 96
+          && incoming().interface is map && incoming().interface.size() <= 64
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['activePresetId', 'environment', 'interface', 'updatedAt']);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(docId) && isOwner(userId);
+      }
+
+      // User custom Infinity Visual Engine presets (native Maps)
+      match /presets/{presetId} {
+        allow get: if isValidId(userId) && isValidId(presetId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerified() && isValidId(userId) && isValidId(presetId) && isOwner(userId)
+          && incoming().keys().hasAll(['ownerId', 'name', 'environment', 'interface', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly([
+            'ownerId', 'name', 'tagline', 'description', 'basePresetId',
+            'swatchA', 'swatchB', 'swatchAccent', 'environment', 'interface', 'createdAt', 'updatedAt'
+          ])
+          && incoming().ownerId == userId
+          && incoming().name is string && incoming().name.size() >= 1 && incoming().name.size() <= 48
+          && isOptionalString(incoming(), 'tagline', 48)
+          && isOptionalString(incoming(), 'description', 140)
+          && isOptionalString(incoming(), 'basePresetId', 64)
+          && isOptionalString(incoming(), 'swatchA', 16)
+          && isOptionalString(incoming(), 'swatchB', 16)
+          && isOptionalString(incoming(), 'swatchAccent', 16)
+          && incoming().environment is map && incoming().environment.size() <= 96
+          && incoming().interface is map && incoming().interface.size() <= 64
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerified() && isValidId(userId) && isValidId(presetId) && isOwner(userId)
+          && incoming().keys().hasAll(['ownerId', 'name', 'environment', 'interface', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly([
+            'ownerId', 'name', 'tagline', 'description', 'basePresetId',
+            'swatchA', 'swatchB', 'swatchAccent', 'environment', 'interface', 'createdAt', 'updatedAt'
+          ])
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().name is string && incoming().name.size() >= 1 && incoming().name.size() <= 48
+          && incoming().environment is map && incoming().environment.size() <= 96
+          && incoming().interface is map && incoming().interface.size() <= 64
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'tagline', 'description', 'basePresetId',
+            'swatchA', 'swatchB', 'swatchAccent', 'environment', 'interface', 'updatedAt'
+          ]);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(presetId) && isOwner(userId);
+      }
+    }
+  }
+}
